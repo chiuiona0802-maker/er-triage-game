@@ -1,0 +1,9 @@
+{
+  "name": "ed-triage",
+  "private": true,
+  "type": "module",
+  "description": "奪命急診室檢傷系統。沒有任何 npm 套件，這個檔案只是讓 Node 用 ES modules 跑測試。",
+  "scripts": {
+    "test": "node --test"
+  }
+}
