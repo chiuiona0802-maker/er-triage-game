@@ -1,0 +1,57 @@
+{
+  "durationMinutes": 45,
+
+  "initialTriageEndMinute": 10,
+  "initialTriageTimeoutLevel": 3,
+
+  "refreshStartMinute": 10,
+  "refreshMinutesByLevel": { "1": 2, "2": 4, "3": 6, "4": 8, "5": 8 },
+  "ignorePenaltyMinutes": 3,
+
+  "escalateMinutes": 3,
+  "defaultDeadlineMinutes": 6,
+  "cprDeadlineMinutes": 5,
+
+  "forceRegistrationMinute": 28,
+  "abHintCount": 2,
+  "cooldownSeconds": { "registration": 10, "equipment": 10 },
+
+  "beds": { "count": 2, "occupyLevels": [1, 2] },
+  "stationsRequireBed": true,
+  "restrictedEquipment": {},
+
+  "equipmentOptions": {},
+
+  "dispositions": [
+    { "id": "discharge", "name": "出院" },
+    { "id": "referral", "name": "轉診（門診或專科）" },
+    { "id": "ward", "name": "轉一般病房" },
+    { "id": "icu", "name": "轉加護病房" },
+    { "id": "or", "name": "送開刀房" }
+  ],
+
+  "storylineMinGapMinutes": 8,
+
+  "cpr": { "durationSeconds": 90, "minRate": 100, "maxRate": 120, "offZoneResetSeconds": 5 },
+
+  "scoring": {
+    "triageCorrect": 3,
+    "triageWrong": 0,
+    "underTriageExtra": 0,
+    "overTriageExtra": 0,
+    "registration": 2,
+    "identity": 2,
+    "treatmentEnabled": false,
+    "treatment": 1,
+    "discharge": 4,
+    "disposition": 2,
+    "escalation": -2,
+    "earlyDischarge": -3,
+    "ignore": -2,
+    "death": -8
+  },
+
+  "testSpeeds": [1, 2, 5, 10],
+  "autosaveSeconds": 5,
+  "adminPassword": "970802"
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>單元測試（瀏覽器版）</title>
+    <!-- 把 node:test、node:assert 換成瀏覽器版，這樣同一份測試檔可以在 Chrome 跑 -->
+    <script type="importmap">
+      { "imports": { "node:test": "./browser-shim/node-test.js", "node:assert/strict": "./browser-shim/assert.js" } }
+    </script>
+    <style>
+      body { font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; background: #05080b; color: #e6f4ea; padding: 24px; }
+      .ok { color: #39ff88; } .bad { color: #ff3b3b; } h1 { font-size: 24px; }
+    </style>
+  </head>
+  <body>
+    <h1 id="summary">測試執行中……</h1>
+    <ul id="list"></ul>
+    <script type="module">
+      import { runAll, results } from './browser-shim/node-test.js';
+      // 新增測試檔時，把檔名加在這裡
+      const files = ['clock.test.js', 'config.test.js', 'dashboardView.test.js', 'triage.test.js', 'storyline.test.js', 'registration.test.js', 'treatment.test.js', 'stations.test.js', 'scoring.test.js', 'admin.test.js', 'miniPython.test.js', 'identity.test.js'];
+      for (const f of files) {
+        await import('./' + f);
+        await runAll(f);
+      }
+      const failed = results.filter((r) => !r.ok);
+      const summary = document.getElementById('summary');
+      summary.textContent = `共 ${results.length} 個測試，通過 ${results.length - failed.length}，失敗 ${failed.length}`;
+      summary.className = failed.length ? 'bad' : 'ok';
+      const list = document.getElementById('list');
+      for (const r of results) {
+        const li = document.createElement('li');
+        li.className = r.ok ? 'ok' : 'bad';
+        li.textContent = `${r.ok ? '✔' : '✘'} [${r.file}] ${r.name}${r.ok ? '' : '：' + r.error}`;
+        list.appendChild(li);
+      }
+      window.__testResults = { total: results.length, failed };
+    </script>
+  </body>
+</html>

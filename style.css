@@ -1,0 +1,635 @@
+/* 奪命急診室｜急診監視器＋病毒入侵風格
+ * 字型只用電腦內建的字型（完全離線）：
+ * macOS 蘋方、Windows 微軟正黑體 */
+
+:root {
+  color-scheme: dark; /* 固定深色（急診監視器風格） */
+  --bg: #05080b;
+  --panel: #0c1318;
+  --panel-border: #1b2a33;
+  --text: #e6f4ea;
+  --muted: #5b6f78;
+  --monitor-green: #39ff88;
+  --alert: #ff3b3b;
+  --font: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+  --mono: 'SF Mono', Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  /* 淡淡的掃描線，像監視器螢幕 */
+  background-image: repeating-linear-gradient(
+    to bottom, rgba(57, 255, 136, 0.025) 0 1px, transparent 1px 4px
+  );
+}
+
+button, select { font: inherit; }
+
+.label {
+  font-size: clamp(14px, 1.1vw, 20px);
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+/* ---------- 上方資訊列 ---------- */
+.dashboard { padding: clamp(12px, 1.5vw, 28px); }
+
+.topbar {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: clamp(12px, 2vw, 40px);
+  align-items: start;
+  margin-bottom: clamp(12px, 1.5vw, 28px);
+}
+
+.topbar-block {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 12px 20px;
+}
+
+.big-number {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(48px, 6vw, 110px);
+  line-height: 1;
+  color: var(--monitor-green);
+  text-shadow: 0 0 12px rgba(57, 255, 136, 0.5);
+}
+.big-number.danger { color: var(--alert); text-shadow: 0 0 12px rgba(255, 59, 59, 0.6); }
+
+.clock-status { font-size: clamp(16px, 1.3vw, 24px); color: var(--muted); min-height: 1.4em; }
+
+.beds { display: flex; gap: 10px; margin-top: 8px; }
+.bed {
+  font-size: clamp(16px, 1.4vw, 26px);
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 2px dashed var(--muted);
+  color: var(--muted);
+}
+.bed-used { border: 2px solid var(--alert); color: var(--alert); background: rgba(255, 59, 59, 0.08); }
+.bed-warning {
+  margin-top: 8px;
+  font-size: clamp(16px, 1.4vw, 26px);
+  font-weight: bold;
+  color: var(--alert);
+  animation: blink 1s steps(2, start) infinite;
+}
+
+.equipment-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: clamp(18px, 1.5vw, 28px);
+}
+.equipment-list li { display: flex; gap: 10px; }
+.eq-count { font-family: var(--mono); color: var(--monitor-green); }
+.equipment-list li.empty .eq-count { color: var(--alert); }
+
+/* ---------- 病人卡片 ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: clamp(10px, 1.2vw, 24px);
+}
+
+.card {
+  --level-color: var(--muted);
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+  border-top: 10px solid var(--level-color);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-head { display: flex; justify-content: space-between; align-items: baseline; }
+.card-name { font-size: clamp(26px, 2.4vw, 46px); font-weight: bold; }
+.card-life { font-size: clamp(16px, 1.3vw, 24px); color: var(--monitor-green); }
+.card-complaint { font-size: clamp(16px, 1.2vw, 22px); color: #b9c9cf; min-height: 1.4em; }
+
+.card-level {
+  font-size: clamp(22px, 2vw, 38px);
+  font-weight: bold;
+  color: var(--level-color);
+}
+
+.card-refresh { display: flex; justify-content: space-between; align-items: baseline; }
+.card-refresh-time {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(30px, 2.8vw, 54px);
+  color: var(--monitor-green);
+}
+
+.card-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.tag {
+  font-size: clamp(14px, 1.1vw, 20px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--muted);
+  color: var(--muted);
+}
+.tag-registered.on { border-color: var(--monitor-green); color: var(--monitor-green); }
+.tag-pending { display: none; border-color: var(--alert); color: var(--alert); }
+
+/* 待處理：卡片閃爍 */
+.card.pending { animation: pulse-border 1s ease-in-out infinite; }
+.card.pending .tag-pending { display: inline-block; }
+
+.card.not-arrived { opacity: 0.35; }
+.card.dead { filter: grayscale(1); opacity: 0.55; }
+.card.dead .card-life { color: var(--alert); font-weight: bold; }
+
+@keyframes pulse-border {
+  50% { border-color: var(--alert); box-shadow: 0 0 24px rgba(255, 59, 59, 0.5); }
+}
+@keyframes blink { to { visibility: hidden; } }
+
+/* ---------- 其他 ---------- */
+.fatal { padding: 40px; font-size: 22px; color: var(--alert); }
+.fatal li { margin: 8px 0; color: var(--text); }
+
+.waiting {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+  color: var(--muted);
+}
+
+/* 投影幕：字再大一點 */
+body.display-mode .card-name { font-size: clamp(30px, 2.8vw, 56px); }
+
+.dev-bar {
+  position: fixed;
+  z-index: 20;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  background: #1a1f24;
+  border: 1px dashed #f0c040;
+  border-radius: 8px;
+  color: #f0c040;
+  font-size: 14px;
+}
+.dev-bar[hidden] { display: none; }
+
+/* ---------- 卡片：可點選、倒數警示 ---------- */
+.card.clickable { cursor: pointer; }
+.card.clickable:hover { border-color: #3a5563; }
+.card-refresh-time.urgent { color: var(--alert); font-size: clamp(24px, 2.2vw, 44px); }
+
+/* ---------- 病人頁 ---------- */
+.patient-overlay {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: var(--bg);
+  z-index: 10;
+}
+.patient-overlay[hidden] { display: none; }
+
+.patient-page { padding: clamp(12px, 1.5vw, 28px); display: flex; flex-direction: column; gap: 16px; }
+.patient-page.dead { filter: grayscale(1); }
+
+.pp-head { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.pp-back {
+  font-size: 20px; padding: 10px 18px; border-radius: 8px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--panel-border); cursor: pointer;
+}
+.pp-name { margin: 0; font-size: clamp(32px, 3vw, 56px); }
+.pp-level { font-size: clamp(22px, 2vw, 36px); font-weight: bold; }
+.pp-complaint { font-size: clamp(18px, 1.5vw, 28px); color: #b9c9cf; }
+
+.pp-banner {
+  font-size: clamp(20px, 1.8vw, 32px);
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  min-height: 1.6em;
+}
+.pp-banner.urgent { border-color: var(--alert); color: var(--alert); animation: pulse-border 1s ease-in-out infinite; }
+
+/* 監視器 */
+.monitor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  background: #000;
+  border: 2px solid #1f3a2c;
+  border-radius: 12px;
+  padding: 16px;
+}
+.vital { padding: 8px 12px; border-left: 4px solid currentColor; }
+.vital-name { font-size: clamp(16px, 1.2vw, 22px); opacity: 0.8; }
+.vital-value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(40px, 4vw, 80px);
+  line-height: 1.1;
+  text-shadow: 0 0 10px currentColor;
+}
+.vital-value.hidden-vital { opacity: 0.25; text-shadow: none; }
+.vital-unit { font-size: 14px; opacity: 0.7; }
+.vital-HR { color: #39ff88; }
+.vital-BP { color: #ff5c5c; }
+.vital-RR { color: #ffd60a; }
+.vital-SpO2 { color: #3dd6ff; }
+.vital-GCS { color: #e6f4ea; }
+.vital-Temp { color: #ff9f40; }
+
+.pp-columns { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+@media (max-width: 900px) { .pp-columns { grid-template-columns: 1fr; } }
+.pp-panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+.pp-panel h2 { margin: 0 0 12px; font-size: clamp(18px, 1.4vw, 26px); color: var(--muted); }
+.pp-panel h2:not(:first-child) { margin-top: 20px; }
+
+/* 檢傷按鈕：TTAS 顏色＋中文級數名稱 */
+.triage-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.triage-btn {
+  --level-color: #888;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 18px 6px;
+  border-radius: 10px;
+  border: 3px solid var(--level-color);
+  background: color-mix(in srgb, var(--level-color) 18%, transparent);
+  color: var(--text);
+  cursor: pointer;
+}
+.triage-btn .tb-num { font-size: clamp(24px, 2vw, 38px); font-weight: bold; color: var(--level-color); }
+.triage-btn .tb-name { font-size: clamp(16px, 1.3vw, 24px); }
+.triage-btn.selected { background: var(--level-color); color: #000; transform: scale(1.04); }
+.triage-btn.selected .tb-num { color: #000; }
+.triage-btn.current:not(.selected)::after { content: '目前'; font-size: 14px; color: var(--muted); }
+.triage-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+.triage-submit {
+  --level-color: var(--monitor-green);
+  margin-top: 14px;
+  width: 100%;
+  font-size: clamp(20px, 1.6vw, 30px);
+  padding: 14px;
+  border-radius: 10px;
+  border: none;
+  background: var(--level-color);
+  color: #000;
+  font-weight: bold;
+  cursor: pointer;
+}
+.triage-submit:disabled { background: #26323a; color: var(--muted); cursor: not-allowed; }
+
+.pp-message { margin-top: 10px; font-size: 20px; min-height: 1.4em; }
+.pp-message.ok { color: var(--monitor-green); }
+.pp-message.error { color: var(--alert); }
+
+.pp-list { list-style: none; margin: 0; padding: 0; font-size: clamp(16px, 1.3vw, 22px); }
+.pp-list li { padding: 6px 0; border-bottom: 1px solid var(--panel-border); display: flex; gap: 10px; align-items: center; }
+.pp-list li.muted { color: var(--muted); }
+.pp-list .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+
+/* ---------- 病床標籤 ---------- */
+.tag-bed.none { display: none; }
+.tag-bed.on { border-color: var(--alert); color: var(--alert); }
+.tag-bed.warn { border-color: #ffd60a; color: #ffd60a; animation: blink 1s steps(2, start) infinite; }
+.card.dead .card-level, .card.dead .card-refresh { visibility: hidden; }
+
+/* ---------- 掛號 ---------- */
+.topbar { grid-template-columns: auto auto 1fr auto; }
+.topbar-button {
+  align-self: stretch;
+  font-size: clamp(20px, 1.6vw, 30px);
+  font-weight: bold;
+  padding: 0 28px;
+  border-radius: 10px;
+  border: 2px solid var(--monitor-green);
+  background: rgba(57, 255, 136, 0.1);
+  color: var(--monitor-green);
+  cursor: pointer;
+}
+.topbar-button[hidden] { display: none; }
+.tag-registered.half { border-color: #ffd60a; color: #ffd60a; }
+
+.reg-page { padding: clamp(12px, 1.5vw, 28px); display: flex; flex-direction: column; gap: 16px; }
+.reg-info { font-size: clamp(16px, 1.3vw, 24px); color: var(--muted); }
+.reg-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.reg-input {
+  flex: 1 1 240px;
+  font-family: var(--mono);
+  font-size: clamp(24px, 2vw, 40px);
+  letter-spacing: 0.15em;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 2px solid var(--panel-border);
+  background: #000;
+  color: var(--monitor-green);
+}
+.reg-input:focus { outline: none; border-color: var(--monitor-green); }
+.reg-btn {
+  font-size: clamp(20px, 1.6vw, 30px);
+  font-weight: bold;
+  padding: 10px 24px;
+  border-radius: 8px;
+  border: none;
+  background: var(--monitor-green);
+  color: #000;
+  cursor: pointer;
+}
+.reg-btn:disabled { background: #26323a; color: var(--muted); cursor: not-allowed; }
+.reg-btn-hint { background: #ffd60a; }
+.reg-hint-row { margin-top: 14px; }
+.reg-windows { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.reg-window { border-color: #ffd60a; }
+.reg-window h2 { color: #ffd60a; }
+.reg-status { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; font-size: clamp(16px, 1.3vw, 24px); }
+.reg-status li { display: flex; gap: 10px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--panel-border); }
+.reg-status li .s { color: var(--muted); }
+.reg-status li.reg-registered .s, .reg-status li.reg-forced .s { color: var(--monitor-green); }
+.reg-status li.reg-windowOpen .s { color: #ffd60a; }
+.reg-status li.dead { opacity: 0.5; }
+
+/* 病歷 */
+.pp-record { font-size: clamp(16px, 1.3vw, 22px); }
+.pp-record dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+.pp-record dt { color: var(--muted); }
+.pp-record dd { margin: 0; }
+.pp-record .muted { color: var(--muted); margin: 0; }
+
+/* ---------- 治療 ---------- */
+.pp-left { display: flex; flex-direction: column; gap: 16px; }
+.tx-status { font-size: clamp(18px, 1.4vw, 26px); margin-bottom: 12px; color: var(--muted); }
+.tx-status.urgent { color: var(--alert); font-weight: bold; }
+.tx-row { margin-top: 12px; }
+.tx-row .reg-input, .pp-left .reg-input { letter-spacing: 0.04em; font-size: clamp(20px, 1.6vw, 30px); }
+.tx-options { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.tx-options[hidden] { display: none; }
+.tx-option { background: #ffd60a; }
+.tx-cancel { background: #26323a; color: var(--text); }
+.tx-accepted li { color: var(--monitor-green); }
+
+/* ---------- 實作站 ---------- */
+.tx-stations { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.tx-station { background: #3dd6ff; }
+.tx-station-note { width: 100%; color: #ffd60a; font-size: 18px; }
+.station-page { padding: clamp(12px, 1.5vw, 28px); display: flex; flex-direction: column; gap: 16px; min-height: 100vh; }
+.station-page.danger { box-shadow: inset 0 0 0 8px var(--alert); }
+.station-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .station-columns { grid-template-columns: 1fr; } }
+
+.body-map { width: 100%; max-height: 60vh; }
+.body-part { fill: #1a2a33; stroke: #3a5563; stroke-width: 2; }
+.spot { cursor: pointer; }
+.spot circle { fill: rgba(61, 214, 255, 0.25); stroke: #3dd6ff; stroke-width: 3; }
+.spot:hover circle { fill: rgba(61, 214, 255, 0.5); }
+.spot text { fill: var(--text); font-size: 15px; text-anchor: middle; }
+.pad-spot rect { fill: rgba(255, 255, 255, 0.06); stroke: #8899a0; stroke-dasharray: 4 3; stroke-width: 2; }
+.pad-spot:hover rect { fill: rgba(255, 140, 26, 0.25); }
+.pad-spot.placed rect { fill: #ff8c1a; stroke: #ffd60a; stroke-dasharray: none; }
+
+/* 超音波影像（用 CSS 畫的示意圖） */
+.us-screen {
+  position: relative; height: 240px; background: #000; border-radius: 10px; overflow: hidden;
+  display: grid; place-items: end center; margin-bottom: 16px;
+}
+.us-fan {
+  position: absolute; top: 10px; left: 50%; width: 360px; height: 360px; transform: translateX(-50%);
+  background: conic-gradient(from 150deg at 50% 0%, transparent 0deg, #4a4a4a 10deg, #2a2a2a 30deg, #555 50deg, transparent 60deg);
+  border-radius: 50%; filter: blur(1px);
+}
+.us-screen.fluid .us-fan::after {
+  content: ''; position: absolute; left: 44%; top: 32%; width: 60px; height: 22px; background: #000; border-radius: 50%;
+  box-shadow: 0 0 6px #000;
+}
+.us-label { position: relative; padding: 10px; font-size: clamp(18px, 1.4vw, 26px); }
+.us-screen.fluid .us-label { color: var(--alert); font-weight: bold; }
+.us-choices { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.us-choice { background: #26323a; color: var(--text); }
+.us-choice.selected { background: #3dd6ff; color: #000; }
+
+/* CPR 速率表 */
+.cpr-rate { font-family: var(--mono); font-size: clamp(64px, 7vw, 130px); color: var(--alert); line-height: 1; }
+.cpr-rate.in-zone { color: var(--monitor-green); }
+.cpr-rate small { font-size: 22px; margin-left: 10px; color: var(--muted); }
+.cpr-gauge { position: relative; height: 46px; background: #26323a; border-radius: 8px; margin-top: 14px; }
+.cpr-zone { position: absolute; top: 0; bottom: 0; background: rgba(57, 255, 136, 0.45); border: 2px solid var(--monitor-green); }
+.cpr-needle { position: absolute; top: -8px; bottom: -8px; width: 6px; margin-left: -3px; background: #fff; border-radius: 3px; transition: left 0.1s; }
+.cpr-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; margin-top: 4px; }
+.cpr-progress { height: 26px; background: #26323a; border-radius: 8px; margin-top: 18px; overflow: hidden; }
+.cpr-progress-bar { height: 100%; background: #ffd60a; width: 0; }
+.cpr-progress-bar.done { background: var(--monitor-green); }
+.cpr-progress-text { font-size: clamp(18px, 1.4vw, 26px); margin-top: 8px; }
+.aed-buttons { display: flex; gap: 12px; }
+.aed-shock { background: var(--alert); color: #fff; }
+.aed-status { font-size: clamp(20px, 1.6vw, 30px); margin-top: 12px; min-height: 1.4em; }
+.aed-status.danger { color: var(--alert); font-weight: bold; animation: blink 0.6s steps(2, start) infinite; }
+
+/* ---------- 離院、成績 ---------- */
+.card.left { opacity: 0.6; }
+.card.left .card-refresh, .card.left .tag-bed { visibility: hidden; }
+.card.left .card-life { color: #3dd6ff; font-weight: bold; }
+.clock-status.final { color: #ffd60a; font-size: clamp(24px, 2.2vw, 44px); font-weight: bold; }
+
+.dispo-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.dispo-btn { background: #26323a; color: var(--text); }
+.dispo-btn.selected { background: #3dd6ff; color: #000; }
+.dispo-left { font-size: clamp(18px, 1.4vw, 26px); color: #3dd6ff; }
+
+.score-page { padding: clamp(12px, 1.5vw, 28px); display: flex; flex-direction: column; gap: 16px; }
+.score-total { font-family: var(--mono); font-size: clamp(72px, 8vw, 160px); color: #ffd60a; line-height: 1; text-shadow: 0 0 18px rgba(255, 214, 10, 0.5); }
+.score-table { width: 100%; border-collapse: collapse; font-size: clamp(16px, 1.3vw, 22px); }
+.score-table th, .score-table td { padding: 8px 10px; border-bottom: 1px solid var(--panel-border); text-align: left; }
+.score-table th { color: var(--muted); font-weight: normal; }
+.score-table td.num { font-family: var(--mono); text-align: right; }
+.score-table td.pos { color: var(--monitor-green); }
+.score-table td.neg { color: var(--alert); }
+.score-patients { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.score-patient h2 { display: flex; justify-content: space-between; color: var(--text) !important; }
+.score-patient .ok { color: var(--monitor-green); }
+.score-patient .bad { color: var(--alert); }
+.level-chip { display: inline-block; min-width: 2.4em; padding: 2px 8px; border-radius: 6px; color: #000; font-weight: bold; text-align: center; }
+@media print {
+  body { background: #fff; color: #000; }
+  .dev-bar, .pp-back { display: none !important; }
+}
+
+/* ---------- 管理員面板 ---------- */
+.admin-overlay { z-index: 30; background: rgba(5, 8, 11, 0.97); }
+.admin-page { padding: clamp(12px, 1.5vw, 28px); display: flex; flex-direction: column; gap: 16px; max-width: 1400px; margin: 0 auto; }
+.admin-login { display: flex; flex-direction: column; gap: 14px; max-width: 480px; margin: 12vh auto 0; }
+.admin-status { font-size: clamp(20px, 1.6vw, 30px); font-family: var(--mono); margin-bottom: 12px; color: var(--monitor-green); }
+.admin-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; align-items: center; }
+.admin-row .pp-message { width: 100%; }
+.admin-speed { background: #26323a; color: var(--text); }
+.admin-speed.selected { background: #ffd60a; color: #000; }
+.reg-btn.danger { background: var(--alert); color: #fff; }
+.admin-save { color: var(--muted); font-size: 18px; margin: 6px 0 10px; }
+.admin-check li.warning { color: #ffd60a; }
+.admin-check li.info { color: var(--muted); }
+.admin-check li.ok { color: var(--monitor-green); }
+.admin-story { margin-bottom: 14px; }
+.admin-story summary { cursor: pointer; font-size: clamp(16px, 1.3vw, 22px); padding: 6px 0; }
+.admin-dispo { color: #3dd6ff; margin-top: 6px; }
+
+/* ---------- 訊息、測試模式標示 ---------- */
+.toast {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40;
+  background: #1a1f24; border: 2px solid #ffd60a; color: #ffd60a; border-radius: 10px;
+  padding: 10px 20px; font-size: clamp(16px, 1.3vw, 22px); max-width: 90vw;
+}
+.toast[hidden] { display: none; }
+body.test-mode::after {
+  content: '測試模式 ' attr(data-speed) ' 倍速';
+  position: fixed; left: 12px; bottom: 12px; z-index: 35;
+  background: #ffd60a; color: #000; font-weight: bold; padding: 6px 14px; border-radius: 8px; font-size: 18px;
+}
+
+/* 掛號櫃台：選病人 */
+.reg-patients { display: flex; flex-wrap: wrap; gap: 12px; }
+.reg-patient {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 14px 22px; border-radius: 10px; cursor: pointer;
+  border: 2px solid var(--panel-border); background: #0f1a20; color: var(--text);
+}
+.reg-patient .n { font-size: clamp(22px, 1.8vw, 34px); font-weight: bold; }
+.reg-patient .s { font-size: clamp(14px, 1.1vw, 20px); color: var(--muted); }
+.reg-patient.reg-windowOpen .s { color: #ffd60a; }
+.reg-patient.reg-registered .s, .reg-patient.reg-forced .s { color: var(--monitor-green); }
+.reg-patient.selected { border-color: #3dd6ff; box-shadow: 0 0 0 3px rgba(61, 214, 255, 0.35); }
+.reg-patient.dead { opacity: 0.45; }
+.reg-page section[hidden] { display: none; }
+
+/* 藥品代號即時顯示 */
+.drug-preview { font-size: clamp(18px, 1.4vw, 26px); min-height: 1.4em; margin-top: 6px; }
+.drug-preview.ok { color: #3dd6ff; font-weight: bold; }
+.drug-preview.error { color: var(--alert); }
+
+/* 掛號櫃台：解鎖視窗的題目 */
+.reg-puzzle { margin-bottom: 16px; }
+.reg-puzzle-title { font-size: clamp(18px, 1.5vw, 28px); color: #ffd60a; margin-bottom: 10px; }
+.reg-puzzle img {
+  display: block; width: 100%; max-height: 92vh; object-fit: contain;
+  margin: 0 auto 12px; background: #fff; border-radius: 8px; cursor: zoom-in;
+}
+
+/* 文字題目（程式碼除錯題） */
+.puzzle-intro {
+  white-space: pre-line; font-size: clamp(16px, 1.3vw, 22px); line-height: 1.7;
+  border: 1px solid var(--panel-border); border-radius: 8px; padding: 12px 16px; margin-bottom: 14px;
+}
+.puzzle-task { font-size: clamp(18px, 1.5vw, 26px); font-weight: bold; margin: 12px 0 8px; border-left: 6px solid #ffd60a; padding-left: 10px; }
+.puzzle-code {
+  font-family: var(--mono); font-size: clamp(15px, 1.2vw, 20px); background: #0b1014;
+  border: 1px solid var(--panel-border); border-radius: 8px; overflow-x: auto; user-select: text;
+}
+.puzzle-code-line { display: flex; white-space: pre; line-height: 1.6; }
+.puzzle-code-line:nth-child(odd) { background: rgba(255, 255, 255, 0.02); }
+.puzzle-code-no { flex: none; width: 3.2em; text-align: right; padding-right: 0.8em; color: var(--muted); background: #121a20; user-select: none; }
+.puzzle-code-text { padding-left: 0.8em; color: #e6f4ea; }
+.puzzle-terminal {
+  font-family: var(--mono); font-size: clamp(15px, 1.2vw, 20px); background: #000; color: #fff;
+  border-radius: 8px; padding: 12px 16px; margin: 0; line-height: 1.6;
+}
+.puzzle-note { color: var(--muted); font-size: clamp(14px, 1.1vw, 18px); margin-top: 8px; }
+
+/* 病歷：可以捲動的視窗 */
+.record-scroll {
+  max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;
+  background: #0b1014; border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 18px 14px;
+  font-size: clamp(16px, 1.25vw, 22px); line-height: 1.7;
+}
+.record-section h3 { margin: 14px 0 4px; font-size: 1.05em; color: #3dd6ff; }
+.record-section p { margin: 0; }
+.record-section ul { margin: 0; padding-left: 1.2em; }
+.record-section li { margin: 6px 0; }
+.reg-record .record-scroll { max-height: calc(100vh - 360px); min-height: 300px; }
+.pp-record .record-scroll { max-height: 45vh; }
+.reg-page section[hidden] { display: none; }
+
+/* 題目圖片左右並排（例如找不同） */
+.reg-puzzle-images.layout-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.reg-puzzle-images.layout-row img { margin: 0; max-height: none; }
+
+/* 問答題 */
+.puzzle-questions { font-size: clamp(20px, 1.7vw, 32px); line-height: 1.8; padding-left: 1.6em; margin: 6px 0 14px; }
+.puzzle-questions li::marker { color: #ffd60a; font-weight: bold; }
+
+/* ---------- 開始前的待命畫面（操作視窗與投影幕都有） ---------- */
+.start-splash {
+  position: fixed; inset: 0; z-index: 25;
+  display: grid; place-items: center; text-align: center;
+  background: radial-gradient(circle at 50% 45%, #0d1a14 0%, var(--bg) 70%);
+}
+.start-splash[hidden] { display: none; }
+.splash-inner h1 {
+  margin: 0; font-size: clamp(56px, 8vw, 150px); letter-spacing: 0.08em;
+  color: var(--alert); text-shadow: 0 0 30px rgba(255, 59, 59, 0.5);
+}
+.splash-inner p { margin: 12px 0 0; font-size: clamp(20px, 2vw, 36px); color: var(--monitor-green); }
+.splash-inner .splash-wait { color: var(--muted); animation: blink 1.6s steps(2, start) infinite; }
+.splash-pulse {
+  height: 4px; width: min(60vw, 700px); margin: 0 auto 28px;
+  background: linear-gradient(90deg, transparent, var(--monitor-green), transparent);
+  animation: splash-scan 2s ease-in-out infinite;
+}
+@keyframes splash-scan { 50% { opacity: 0.25; transform: scaleX(0.6); } }
+@media (prefers-reduced-motion: reduce) { .splash-inner .splash-wait, .splash-pulse { animation: none; } }
+
+/* 可以修改、執行的程式碼（病患 C） */
+.code-editor {
+  display: flex; align-items: stretch; background: #0b1014;
+  border: 1px solid var(--panel-border); border-radius: 8px; overflow-x: auto;
+  font-family: var(--mono); font-size: clamp(15px, 1.2vw, 20px); line-height: 1.6;
+}
+.code-editor:focus-within { border-color: #3dd6ff; }
+.code-gutter {
+  flex: none; margin: 0; padding: 8px 0.8em 8px 0.4em; min-width: 3.2em; text-align: right;
+  color: var(--muted); background: #121a20; user-select: none; font: inherit; line-height: inherit;
+}
+.code-input {
+  flex: 1; min-width: 0; margin: 0; padding: 8px 0.8em; border: none; outline: none; resize: none; overflow-x: auto; overflow-y: hidden;
+  background: transparent; color: #e6f4ea; font: inherit; line-height: inherit; white-space: pre; tab-size: 4;
+}
+.code-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 4px; }
+.code-status { color: #ffd60a; font-size: clamp(14px, 1.1vw, 18px); }
+.puzzle-terminal.has-error { box-shadow: inset 4px 0 0 var(--alert); }
+
+/* 密碼格式說明、正確輸出對照 */
+.puzzle-answer-format {
+  font-size: clamp(17px, 1.4vw, 24px); line-height: 1.6; margin: 4px 0 12px;
+  padding: 10px 14px; border-radius: 8px; border: 2px dashed #ffd60a; color: #ffd60a;
+}
+.terminal-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.terminal-compare > div { min-width: 0; }
+@media (max-width: 900px) { .terminal-compare { grid-template-columns: 1fr; } }
+.puzzle-terminal { overflow-x: auto; }
+.puzzle-terminal.expected { box-shadow: inset 4px 0 0 var(--monitor-green); color: var(--monitor-green); }
+.expected-title { border-left-color: var(--monitor-green); }
+
+/* 這位病人是誰？ */
+.identity-box { margin-top: 14px; padding: 12px 16px; border: 2px solid #3dd6ff; border-radius: 10px; background: rgba(61, 214, 255, 0.06); }
+.identity-box h3 { margin: 0 0 4px; color: #3dd6ff; font-size: clamp(18px, 1.5vw, 26px); }
+.identity-note { margin: 0 0 10px; color: var(--muted); font-size: clamp(14px, 1.1vw, 18px); }
+.identity-input { letter-spacing: 0.02em; }
